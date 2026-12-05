@@ -1,0 +1,249 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "search_sort.h"
+#include "transcript.h"
+
+int linearSearchStudentById(const char *id)
+{
+int i;
+
+for (i = 0; i < studentCount; i++)
+{
+    if (strcmp(students[i].id, id) == 0)
+        return i;
+}
+
+return -1;}
+
+int *buildStudentIdIndex(void)
+{
+int *index;
+int i;
+int j;
+int key;
+
+if (studentCount == 0)
+    return NULL;
+
+index = malloc(studentCount * sizeof(int));
+
+if (index == NULL)
+    return NULL;
+
+for (i = 0; i < studentCount; i++)
+    index[i] = i;
+
+for (i = 1; i < studentCount; i++)
+{
+    key = index[i];
+    j = i - 1;
+
+    while (j >= 0 &&
+           strcmp(students[index[j]].id, students[key].id) > 0)
+    {
+        index[j + 1] = index[j];
+        j--;
+    }
+
+    index[j + 1] = key;
+}
+
+return index;}
+
+int binarySearchStudentById(const char *id, int *sortedIndex)
+{
+int left = 0;
+int right = studentCount - 1;
+int middle;
+int comparison;
+
+if (sortedIndex == NULL)
+    return -1;
+
+while (left <= right)
+{
+    middle = left + (right - left) / 2;
+
+    comparison = strcmp(students[sortedIndex[middle]].id, id);
+
+    if (comparison == 0)
+        return sortedIndex[middle];
+
+    if (comparison < 0)
+        left = middle + 1;
+    else
+        right = middle - 1;
+}
+
+return -1;}
+
+void searchStudentsByName(const char *name)
+{
+int i;
+int found = 0;
+
+for (i = 0; i < studentCount; i++)
+{
+    if (strstr(students[i].name, name) != NULL)
+    {
+        printf("%s - %s - %s\n",
+               students[i].id,
+               students[i].name,
+               students[i].department);
+        found = 1;
+    }
+}
+
+if (!found)
+    printf("No matching students found.\n");}
+
+void filterStudentsByDepartment(const char *department)
+{
+int i;
+int found = 0;
+
+for (i = 0; i < studentCount; i++)
+{
+    if (strcmp(students[i].department, department) == 0)
+    {
+        printf("%s - %s\n", students[i].id, students[i].name);
+        found = 1;
+    }
+}
+
+if (!found)
+    printf("No students found in this department.\n");}
+
+void filterStudentsByYear(int year)
+{
+int i;
+int found = 0;
+
+for (i = 0; i < studentCount; i++)
+{
+    if (students[i].year == year)
+    {
+        printf("%s - %s\n", students[i].id, students[i].name);
+        found = 1;
+    }
+}
+
+if (!found)
+    printf("No students found for this year.\n");}
+
+void filterStudentsByStatus(int status)
+{
+int i;
+int found = 0;
+
+for (i = 0; i < studentCount; i++)
+{
+    if (students[i].active == status)
+    {
+        printf("%s - %s - %s\n",
+               students[i].id,
+               students[i].name,
+               status ? "Active" : "Inactive");
+        found = 1;
+    }
+}
+
+if (!found)
+    printf("No students found with this status.\n");}
+
+void insertionSortStudentsById(void)
+{
+int i;
+int j;
+Student key;
+
+for (i = 1; i < studentCount; i++)
+{
+    key = students[i];
+    j = i - 1;
+
+    while (j >= 0 && strcmp(students[j].id, key.id) > 0)
+    {
+        students[j + 1] = students[j];
+        j--;
+    }
+
+    students[j + 1] = key;
+}}
+
+static void merge(Student array[], int left, int middle, int right)
+{
+int i = left;
+int j = middle + 1;
+int k = 0;
+int size = right - left + 1;
+Student *temp = malloc(size * sizeof(Student));
+
+if (temp == NULL)
+    return;
+
+while (i <= middle && j <= right)
+{
+    if (strcmp(array[i].name, array[j].name) <= 0)
+        temp[k++] = array[i++];
+    else
+        temp[k++] = array[j++];
+}
+
+while (i <= middle)
+    temp[k++] = array[i++];
+
+while (j <= right)
+    temp[k++] = array[j++];
+
+for (i = 0; i < size; i++)
+    array[left + i] = temp[i];
+
+free(temp);}
+
+static void mergeSort(Student array[], int left, int right)
+{
+int middle;
+
+if (left >= right)
+    return;
+
+middle = left + (right - left) / 2;
+
+mergeSort(array, left, middle);
+mergeSort(array, middle + 1, right);
+merge(array, left, middle, right);}
+
+void mergeSortStudentsByName(void)
+{
+if (studentCount > 1)
+mergeSort(students, 0, studentCount - 1);
+}
+
+void sortStudentsByGPA(void)
+{
+int i;
+int j;
+Student key;
+float keyGPA;
+float currentGPA;
+
+for (i = 1; i < studentCount; i++)
+{
+    key = students[i];
+    keyGPA = calculateCumulativeGPA(key.id);
+    j = i - 1;
+while (j >= 0)
+    {
+        currentGPA = calculateCumulativeGPA(students[j].id);
+
+        if (currentGPA >= keyGPA)
+            break;
+
+        students[j + 1] = students[j];
+        j--;
+    }
+
+    students[j + 1] = key;
+}}
