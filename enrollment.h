@@ -12,6 +12,9 @@ typedef struct {
     int assignmentSubmitted;
     int midtermSubmitted;
     int finalSubmitted;
+    float assignmentWeight;
+    float midtermWeight;
+    float finalWeight;
 } Enrollment;
 
 extern Enrollment *enrollments;
