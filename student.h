@@ -10,11 +10,16 @@ typedef struct {
     int active;
 } Student;
 
+extern Student *students;
+extern int studentCount;
+extern int studentCapacity;
+
 void addStudent(void);
 void viewStudents(void);
 void searchStudent(void);
 void updateStudent(void);
 void deleteStudent(void);
 void changeStudentStatus(void);
+void freeStudents(void);
 
 #endif
