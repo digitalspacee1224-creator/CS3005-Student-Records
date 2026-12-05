@@ -1,7 +1,8 @@
-#include <stdio.h>
+    #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "search_sort.h"
+#include "student.h"
 #include "transcript.h"
 
 int linearSearchStudentById(const char *id)
@@ -137,6 +138,12 @@ void filterStudentsByStatus(int status)
 int i;
 int found = 0;
 
+if (status != 0 && status != 1)
+{
+    printf("Invalid status.\n");
+    return;
+}
+
 for (i = 0; i < studentCount; i++)
 {
     if (students[i].active == status)
@@ -172,16 +179,12 @@ for (i = 1; i < studentCount; i++)
     students[j + 1] = key;
 }}
 
-static void merge(Student array[], int left, int middle, int right)
+static void merge(Student array[], Student temp[],
+int left, int middle, int right)
 {
 int i = left;
 int j = middle + 1;
-int k = 0;
-int size = right - left + 1;
-Student *temp = malloc(size * sizeof(Student));
-
-if (temp == NULL)
-    return;
+int k = left;
 
 while (i <= middle && j <= right)
 {
@@ -197,12 +200,11 @@ while (i <= middle)
 while (j <= right)
     temp[k++] = array[j++];
 
-for (i = 0; i < size; i++)
-    array[left + i] = temp[i];
+for (i = left; i <= right; i++)
+    array[i] = temp[i];}
 
-free(temp);}
-
-static void mergeSort(Student array[], int left, int right)
+static void mergeSort(Student array[], Student temp[],
+int left, int right)
 {
 int middle;
 
@@ -211,15 +213,27 @@ if (left >= right)
 
 middle = left + (right - left) / 2;
 
-mergeSort(array, left, middle);
-mergeSort(array, middle + 1, right);
-merge(array, left, middle, right);}
+mergeSort(array, temp, left, middle);
+mergeSort(array, temp, middle + 1, right);
+merge(array, temp, left, middle, right);}
 
 void mergeSortStudentsByName(void)
 {
-if (studentCount > 1)
-mergeSort(students, 0, studentCount - 1);
+Student *temp;
+
+if (studentCount < 2)
+    return;
+
+temp = malloc(studentCount * sizeof(Student));
+
+if (temp == NULL)
+{
+    printf("Memory allocation failed. Sorting cancelled.\n");
+    return;
 }
+
+mergeSort(students, temp, 0, studentCount - 1);
+free(temp);}
 
 void sortStudentsByGPA(void)
 {
@@ -234,11 +248,18 @@ for (i = 1; i < studentCount; i++)
     key = students[i];
     keyGPA = calculateCumulativeGPA(key.id);
     j = i - 1;
-while (j >= 0)
+
+    while (j >= 0)
     {
         currentGPA = calculateCumulativeGPA(students[j].id);
 
-        if (currentGPA >= keyGPA)
+        if (keyGPA < 0.0f && currentGPA < 0.0f)
+            break;
+
+        if (keyGPA < 0.0f)
+            break;
+
+        if (currentGPA >= 0.0f && currentGPA >= keyGPA)
             break;
 
         students[j + 1] = students[j];
