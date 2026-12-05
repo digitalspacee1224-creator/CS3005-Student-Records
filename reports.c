@@ -1,4 +1,207 @@
-id, students[i].name, gpa);
+#include <stdio.h>
+#include <string.h>
+#include "reports.h"
+#include "student.h"
+#include "course.h"
+#include "enrollment.h"
+#include "grades.h"
+#include "transcript.h"
+
+static int findCourseIndex(const char *code)
+{
+int i;
+
+for (i = 0; i < courseCount; i++)
+{
+    if (strcmp(courses[i].code, code) == 0)
+        return i;
+}
+
+return -1;}
+
+static int isComplete(Enrollment enrollment)
+{
+return enrollment.assignmentSubmitted &&
+enrollment.midtermSubmitted &&
+enrollment.finalSubmitted;
+}
+
+static float getScore(Enrollment enrollment)
+{
+GradeWeights weights = {30.0f, 30.0f, 40.0f};
+return calculateWeightedScore(enrollment, weights);
+}
+
+void reportStudentCounts(void)
+{
+int i;
+int j;
+int count;
+
+printf("\nSTUDENT COUNTS BY DEPARTMENT AND YEAR\n");
+
+for (i = 0; i < studentCount; i++)
+{
+    int alreadyPrinted = 0;
+
+    for (j = 0; j < i; j++)
+    {
+        if (strcmp(students[i].department, students[j].department) == 0 &&
+            students[i].year == students[j].year)
+        {
+            alreadyPrinted = 1;
+            break;
+        }
+    }
+
+    if (alreadyPrinted)
+        continue;
+
+    count = 0;
+
+    for (j = 0; j < studentCount; j++)
+    {
+        if (strcmp(students[i].department, students[j].department) == 0 &&
+            students[i].year == students[j].year)
+            count++;
+    }
+
+    printf("%s, Year %d: %d students\n",
+           students[i].department, students[i].year, count);
+}}
+
+void reportCourseCapacity(void)
+{
+int i;
+int j;
+int enrolled;
+
+printf("\nCOURSE ENROLLMENT AND REMAINING CAPACITY\n");
+
+for (i = 0; i < courseCount; i++)
+{
+    enrolled = 0;
+
+    for (j = 0; j < enrollmentCount; j++)
+    {
+        if (strcmp(courses[i].code, enrollments[j].courseCode) == 0 &&
+            enrollments[j].status == 1)
+            enrolled++;
+    }
+
+    printf("%s - %s\n", courses[i].code, courses[i].name);
+    printf("Enrolled: %d\n", enrolled);
+    printf("Remaining capacity: %d\n",
+           courses[i].capacity - enrolled);
+}}
+
+void reportCourseStatistics(void)
+{
+int i;
+int j;
+int count;
+float total;
+float minimum;
+float maximum;
+float score;
+
+printf("\nCOURSE SCORE STATISTICS\n");
+
+for (i = 0; i < courseCount; i++)
+{
+    count = 0;
+    total = 0.0f;
+    minimum = 101.0f;
+    maximum = -1.0f;
+
+    for (j = 0; j < enrollmentCount; j++)
+    {
+        if (strcmp(courses[i].code, enrollments[j].courseCode) != 0 ||
+            enrollments[j].status != 1 ||
+            !isComplete(enrollments[j]))
+            continue;
+
+        score = getScore(enrollments[j]);
+        total += score;
+
+        if (score < minimum)
+            minimum = score;
+
+        if (score > maximum)
+            maximum = score;
+
+        count++;
+    }
+
+    printf("\nCourse: %s\n", courses[i].code);
+    printf("Completed records: %d\n", count);
+
+    if (count == 0)
+    {
+        printf("No completed grades available.\n");
+        continue;
+    }
+
+    printf("Average: %.2f\n", total / count);
+    printf("Minimum: %.2f\n", minimum);
+    printf("Maximum: %.2f\n", maximum);
+}}
+
+void reportPassFail(void)
+{
+int i;
+int passed = 0;
+int failed = 0;
+int incomplete = 0;
+
+for (i = 0; i < enrollmentCount; i++)
+{
+    if (enrollments[i].status != 1)
+        continue;
+
+    if (!isComplete(enrollments[i]))
+    {
+        incomplete++;
+        continue;
+    }
+
+    if (getScore(enrollments[i]) >= 60.0f)
+        passed++;
+    else
+        failed++;
+}
+
+printf("\nPASS/FAIL REPORT\n");
+printf("Passing records: %d\n", passed);
+printf("Failing records: %d\n", failed);
+printf("Incomplete records: %d\n", incomplete);
+printf("Only active enrollments with completed marks are counted as pass or fail.\n");}
+
+void reportStudentsBelowGPA(void)
+{
+int i;
+float threshold;
+float gpa;
+
+printf("Enter minimum GPA threshold: ");
+
+if (scanf("%f", &threshold) != 1 || threshold < 0 || threshold > 4)
+{
+    printf("Invalid GPA threshold.\n");
+    return;
+}
+
+printf("\nSTUDENTS BELOW GPA %.2f\n", threshold);
+
+for (i = 0; i < studentCount; i++)
+{
+    gpa = calculateCumulativeGPA(students[i].id);
+
+    if (gpa < threshold)
+    {
+        printf("%s - %s - GPA: %.2f\n",
+               students[i].
+            id, students[i].name, gpa);
     }
 }}
 
