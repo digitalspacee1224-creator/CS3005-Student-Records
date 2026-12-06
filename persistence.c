@@ -19,7 +19,10 @@ void markDatabaseAsSaved(void)
 {
     unsavedChanges = 0;
 }
-
+void markDatabaseAsChanged(void)
+{
+    unsavedChanges = 1;
+}
 static int findStudentInArray(Student *array, int count, const char *id)
 {
     int i;
