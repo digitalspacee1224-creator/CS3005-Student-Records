@@ -40,32 +40,8 @@ letter = calculateLetterGrade(score);
 
 return calculateGradePoint(letter);}
 
-static int hasCompletedCredits(const char *studentId, const char *semester)
-{
-int i;
-int courseIndex;
-int totalCredits = 0;
-
-for (i = 0; i < enrollmentCount; i++)
-{
-    if (strcmp(enrollments[i].studentId, studentId) != 0 ||
-        enrollments[i].status != 1 ||
-        !isGradeComplete(enrollments[i]))
-        continue;
-
-    if (semester != NULL &&
-        strcmp(enrollments[i].semester, semester) != 0)
-        continue;
-
-    courseIndex = findCourseIndex(enrollments[i].courseCode);
-
-    if (courseIndex >= 0)
-        totalCredits += courses[courseIndex].credits;
-}
-
-return totalCredits;}
-
-float calculateSemesterGPA(const char *studentId, const char *semester)
+float calculateSemesterGPA(const char *studentId,
+const char *semester)
 {
 int i;
 int courseIndex;
@@ -78,7 +54,9 @@ for (i = 0; i < enrollmentCount; i++)
         strcmp(enrollments[i].semester, semester) != 0 ||
         enrollments[i].status != 1 ||
         !isGradeComplete(enrollments[i]))
+    {
         continue;
+    }
 
     courseIndex = findCourseIndex(enrollments[i].courseCode);
 
@@ -108,7 +86,9 @@ for (i = 0; i < enrollmentCount; i++)
     if (strcmp(enrollments[i].studentId, studentId) != 0 ||
         enrollments[i].status != 1 ||
         !isGradeComplete(enrollments[i]))
+    {
         continue;
+    }
 
     courseIndex = findCourseIndex(enrollments[i].courseCode);
 
@@ -135,16 +115,23 @@ int courseIndex;
 int completeRecords = 0;
 
 printf("Enter Student ID: ");
-scanf("%19s", studentId);
+
+if (scanf("%19s", studentId) != 1)
+{
+    printf("Invalid Student ID.\n");
+    return;
+}
 
 for (i = 0; i < studentCount; i++)
 {
     if (strcmp(students[i].id, studentId) == 0)
     {
         studentFound = 1;
+
         printf("\nStudent: %s\n", students[i].name);
         printf("Department: %s\n", students[i].department);
         printf("Student ID: %s\n", students[i].id);
+
         break;
     }
 }
@@ -159,6 +146,10 @@ printf("\n========== ACADEMIC TRANSCRIPT ==========\n");
 
 for (i = 0; i < enrollmentCount; i++)
 {
+    GradeWeights weights;
+    float score;
+    char letter;
+
     if (strcmp(enrollments[i].studentId, studentId) != 0)
         continue;
 
@@ -179,7 +170,8 @@ for (i = 0; i < enrollmentCount; i++)
         printf("Status: Withdrawn\n");
         continue;
     }
-printf("Status: Active\n");
+
+    printf("Status: Active\n");
 
     if (!isGradeComplete(enrollments[i]))
     {
@@ -187,30 +179,35 @@ printf("Status: Active\n");
         continue;
     }
 
-    {
-        GradeWeights weights;
-        float score;
-        char letter;
+    weights.assignmentWeight =
+        enrollments[i].assignmentWeight;
 
-        weights.assignmentWeight = enrollments[i].assignmentWeight;
-        weights.midtermWeight = enrollments[i].midtermWeight;
-        weights.finalWeight = enrollments[i].finalWeight;
+    weights.midtermWeight =
+        enrollments[i].midtermWeight;
 
-        score = calculateWeightedScore(enrollments[i], weights);
-        letter = calculateLetterGrade(score);
+    weights.finalWeight =
+        enrollments[i].finalWeight;
 
-        printf("Weighted Score: %.2f\n", score);
-        printf("Letter Grade: %c\n", letter);
-        printf("Grade Point: %.2f\n", calculateGradePoint(letter));
-        completeRecords++;
-    }
+    score = calculateWeightedScore(enrollments[i], weights);
+letter = calculateLetterGrade(score);
+
+    printf("Weighted Score: %.2f\n", score);
+    printf("Letter Grade: %c\n", letter);
+    printf("Grade Point: %.2f\n",
+           calculateGradePoint(letter));
+
+    completeRecords++;
 }
 
 if (completeRecords == 0)
+{
     printf("\nCumulative GPA: N/A (no completed courses)\n");
+}
 else
+{
     printf("\nCumulative GPA: %.2f\n",
-           calculateCumulativeGPA(studentId));}
+           calculateCumulativeGPA(studentId));
+}}
 
 void displayStudentGPA(void)
 {
@@ -222,7 +219,12 @@ float semesterGPA;
 float cumulativeGPA;
 
 printf("Enter Student ID: ");
-scanf("%19s", studentId);
+
+if (scanf("%19s", studentId) != 1)
+{
+    printf("Invalid Student ID.\n");
+    return;
+}
 
 for (i = 0; i < studentCount; i++)
 {
@@ -240,7 +242,12 @@ if (!studentFound)
 }
 
 printf("Enter Semester: ");
-scanf("%29s", semester);
+
+if (scanf("%29s", semester) != 1)
+{
+    printf("Invalid semester.\n");
+    return;
+}
 
 semesterGPA = calculateSemesterGPA(studentId, semester);
 cumulativeGPA = calculateCumulativeGPA(studentId);
