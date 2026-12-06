@@ -1,21 +1,79 @@
-
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include "grades.h"
+#include "persistence.h"
 
-float calculateWeightedScore(Enrollment enrollment, GradeWeights weights)
+static void clearInputLine(void)
+{
+    int ch;
+
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
+}
+
+static int readFloat(const char *prompt, float *value)
+{
+    int result;
+
+    printf("%s", prompt);
+    result = scanf("%f", value);
+    clearInputLine();
+
+    if (result != 1 || !isfinite(*value))
+        return 0;
+
+    return 1;
+}
+
+static int readSubmitted(const char *prompt, int *submitted)
+{
+    int result;
+
+    printf("%s", prompt);
+    result = scanf("%d", submitted);
+    clearInputLine();
+
+    if (result != 1 || (*submitted != 0 && *submitted != 1))
+        return 0;
+
+    return 1;
+}
+
+static int readMark(const char *prompt, float *mark)
+{
+    if (!readFloat(prompt, mark))
+        return 0;
+
+    if (*mark < 0.0f || *mark > 100.0f)
+        return 0;
+
+    return 1;
+}
+
+float calculateWeightedScore(Enrollment enrollment,
+                             GradeWeights weights)
 {
     float score = 0.0f;
 
     if (enrollment.assignmentSubmitted)
-        score += enrollment.assignmentMark * weights.assignmentWeight / 100.0f;
+    {
+        score += enrollment.assignmentMark *
+                 weights.assignmentWeight / 100.0f;
+    }
 
     if (enrollment.midtermSubmitted)
-        score += enrollment.midtermMark * weights.midtermWeight / 100.0f;
+    {
+        score += enrollment.midtermMark *
+                 weights.midtermWeight / 100.0f;
+    }
 
     if (enrollment.finalSubmitted)
-        score += enrollment.finalMark * weights.finalWeight / 100.0f;
+    {
+        score += enrollment.finalMark *
+                 weights.finalWeight / 100.0f;
+    }
 
     return score;
 }
@@ -26,6 +84,7 @@ char calculateLetterGrade(float score)
     if (score >= 80.0f) return 'B';
     if (score >= 70.0f) return 'C';
     if (score >= 60.0f) return 'D';
+
     return 'F';
 }
 
@@ -41,41 +100,50 @@ float calculateGradePoint(char letterGrade)
     }
 }
 
-static int readMark(const char *message, float *mark)
-{
-    float value;
-
-    printf("%s", message);
-
-    if (scanf("%f", &value) != 1 ||
-        !isfinite(value) || value < 0.0f || value > 100.0f)
-    {
-        printf("Invalid mark. Enter a value from 0 to 100.\n");
-        return 0;
-    }
-
-    *mark = value;
-    return 1;
-}
-
 void enterGrades(void)
 {
     int i;
     int found = -1;
+    int submitted;
     char studentId[20];
     char courseCode[20];
     char semester[30];
+
     GradeWeights weights;
     Enrollment updatedEnrollment;
 
     printf("Enter Student ID: ");
-    scanf("%19s", studentId);
+
+    if (scanf("%19s", studentId) != 1)
+    {
+        clearInputLine();
+        printf("Invalid student ID.\n");
+        return;
+    }
+
+    clearInputLine();
 
     printf("Enter Course Code: ");
-    scanf("%19s", courseCode);
+
+    if (scanf("%19s", courseCode) != 1)
+    {
+        clearInputLine();
+        printf("Invalid course code.\n");
+        return;
+    }
+
+    clearInputLine();
 
     printf("Enter Semester: ");
-    scanf("%29s", semester);
+
+    if (scanf("%29s", semester) != 1)
+    {
+        clearInputLine();
+        printf("Invalid semester.\n");
+        return;
+    }
+
+    clearInputLine();
 
     for (i = 0; i < enrollmentCount; i++)
     {
@@ -95,22 +163,18 @@ void enterGrades(void)
         return;
     }
 
-    printf("Enter assignment weight: ");
-    if (scanf("%f", &weights.assignmentWeight) != 1)
+    if (!readFloat("Enter assignment weight: ",
+                   &weights.assignmentWeight) ||
+        !readFloat("Enter midterm weight: ",
+                   &weights.midtermWeight) ||
+        !readFloat("Enter final exam weight: ",
+                   &weights.finalWeight))
+    {
+        printf("Invalid weight input.\n");
         return;
+    }
 
-    printf("Enter midterm weight: ");
-    if (scanf("%f", &weights.midtermWeight) != 1)
-        return;
-
-    printf("Enter final exam weight: ");
-    if (scanf("%f", &weights.finalWeight) != 1)
-        return;
-
-    if (!isfinite(weights.assignmentWeight) ||
-        !isfinite(weights.midtermWeight) ||
-        !isfinite(weights.finalWeight) ||
-        weights.assignmentWeight < 0.0f ||
+    if (weights.assignmentWeight < 0.0f ||
         weights.midtermWeight < 0.0f ||
         weights.finalWeight < 0.0f ||
         fabsf(weights.assignmentWeight +
@@ -123,29 +187,86 @@ void enterGrades(void)
 
     updatedEnrollment = enrollments[found];
 
-    if (!readMark("Enter assignment mark: ",
-                  &updatedEnrollment.assignmentMark))
+    if (!readSubmitted(
+            "Has the assignment been submitted? (1 Yes / 0 No): ",
+            &submitted))
+    {
+        printf("Invalid submission status.\n");
         return;
+    }
 
-    if (!readMark("Enter midterm mark: ",
-                  &updatedEnrollment.midtermMark))
+    updatedEnrollment.assignmentSubmitted = submitted;
+
+    if (submitted)
+    {
+        if (!readMark("Enter assignment mark: ",
+                      &updatedEnrollment.assignmentMark))
+        {
+            printf("Invalid assignment mark.\n");
+            return;
+        }
+    }
+    else
+    {
+        updatedEnrollment.assignmentMark = 0.0f;
+    }
+
+    if (!readSubmitted(
+            "Has the midterm been submitted? (1 Yes / 0 No): ",
+            &submitted))
+    {
+        printf("Invalid submission status.\n");
         return;
+    }
 
-    if (!readMark("Enter final exam mark: ",
-                  &updatedEnrollment.finalMark))
+    updatedEnrollment.midtermSubmitted = submitted;
+
+    if (submitted)
+    {
+        if (!readMark("Enter midterm mark: ",
+                      &updatedEnrollment.midtermMark))
+        {
+            printf("Invalid midterm mark.\n");
+            return;
+        }
+    }
+    else
+    {
+        updatedEnrollment.midtermMark = 0.0f;
+    }
+
+    if (!readSubmitted(
+            "Has the final exam been submitted? (1 Yes / 0 No): ",
+            &submitted))
+    {
+        printf("Invalid submission status.\n");
         return;
+    }
 
-    updatedEnrollment.assignmentSubmitted = 1;
-    updatedEnrollment.midtermSubmitted = 1;
-    updatedEnrollment.finalSubmitted = 1;
+    updatedEnrollment.finalSubmitted = submitted;
+
+    if (submitted)
+    {
+        if (!readMark("Enter final exam mark: ",
+                      &updatedEnrollment.finalMark))
+        {
+            printf("Invalid final exam mark.\n");
+            return;
+        }
+    }
+    else
+    {
+        updatedEnrollment.finalMark = 0.0f;
+    }
 
     updatedEnrollment.assignmentWeight = weights.assignmentWeight;
     updatedEnrollment.midtermWeight = weights.midtermWeight;
     updatedEnrollment.finalWeight = weights.finalWeight;
 
     enrollments[found] = updatedEnrollment;
+    markDatabaseAsChanged();
 
-    printf("Grades entered successfully.\n");
+    printf("Grades updated successfully.\n");
 }
 
 void displayGrades(void)
@@ -171,6 +292,27 @@ void displayGrades(void)
         printf("Course Code: %s\n", enrollments[i].courseCode);
         printf("Semester: %s\n", enrollments[i].semester);
 
+        printf("Assignment: ");
+
+        if (enrollments[i].assignmentSubmitted)
+            printf("%.2f\n", enrollments[i].assignmentMark);
+        else
+            printf("Not submitted\n");
+
+        printf("Midterm: ");
+
+        if (enrollments[i].midtermSubmitted)
+            printf("%.2f\n", enrollments[i].midtermMark);
+        else
+            printf("Not submitted\n");
+
+        printf("Final Exam: ");
+
+        if (enrollments[i].finalSubmitted)
+            printf("%.2f\n", enrollments[i].finalMark);
+        else
+            printf("Not submitted\n");
+
         if (!enrollments[i].assignmentSubmitted ||
             !enrollments[i].midtermSubmitted ||
             !enrollments[i].finalSubmitted)
@@ -179,15 +321,21 @@ void displayGrades(void)
             continue;
         }
 
-        weights.assignmentWeight = enrollments[i].assignmentWeight;
-        weights.midtermWeight = enrollments[i].midtermWeight;
-        weights.finalWeight = enrollments[i].finalWeight;
+        weights.assignmentWeight =
+            enrollments[i].assignmentWeight;
+
+        weights.midtermWeight =
+            enrollments[i].midtermWeight;
+
+        weights.finalWeight =
+            enrollments[i].finalWeight;
 
         score = calculateWeightedScore(enrollments[i], weights);
         letter = calculateLetterGrade(score);
 
         printf("Weighted Score: %.2f\n", score);
         printf("Letter Grade: %c\n", letter);
-        printf("Grade Point: %.2f\n", calculateGradePoint(letter));
+        printf("Grade Point: %.2f\n",
+               calculateGradePoint(letter));
     }
 }
