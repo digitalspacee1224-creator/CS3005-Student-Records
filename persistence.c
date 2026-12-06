@@ -107,12 +107,14 @@ int saveDatabase(const char *filename)
                 enrollments[i].finalSubmitted);
     }
 
-    if (ferror(file) || fclose(file) != 0)
-    {
-        remove(temporaryFile);
-        return 0;
-    }
+   int writeError = ferror(file);
+   int closeError = fclose(file);
 
+   if (writeError || closeError != 0)
+{
+    remove(temporaryFile);
+    return 0;
+}
     existing = fopen(filename, "r");
 
     if (existing != NULL)
