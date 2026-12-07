@@ -1,7 +1,9 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include "course.h"
 #include "enrollment.h"
 #include "persistence.h"
@@ -10,39 +12,95 @@ Course *courses = NULL;
 int courseCount = 0;
 int courseCapacity = 0;
 
-static void clearInputLine(void)
+static int readLine(const char *prompt, char *buffer, size_t size)
 {
+    size_t length;
     int ch;
 
-    while ((ch = getchar()) != '\n' && ch != EOF)
+    printf("%s", prompt);
+
+    if (fgets(buffer, (int)size, stdin) == NULL)
+        return 0;
+
+    length = strlen(buffer);
+
+    if (length > 0 && buffer[length - 1] == '\n')
     {
+        buffer[length - 1] = '\0';
     }
+    else if (!feof(stdin))
+    {
+        ch = getchar();
+
+        if (ch != '\n' && ch != EOF)
+        {
+            while ((ch = getchar()) != '\n' && ch != EOF)
+            {
+            }
+            return 0;
+        }
+    }
+
+    return 1;
 }
 
 static int readPositiveInt(const char *prompt, int *value)
 {
-    int result;
+    char buffer[64];
+    char *end;
+    long number;
 
-    printf("%s", prompt);
-    result = scanf("%d", value);
-
-    if (result != 1)
-    {
-        clearInputLine();
-        return 0;
-    }
-
-    clearInputLine();
-
-    if (*value <= 0)
+    if (!readLine(prompt, buffer, sizeof(buffer)))
         return 0;
 
+    errno = 0;
+    number = strtol(buffer, &end, 10);
+
+    while (isspace((unsigned char)*end))
+        end++;
+
+    if (buffer == end || *end != '\0' ||
+        errno == ERANGE || number <= 0 || number > INT_MAX)
+        return 0;
+
+    *value = (int)number;
     return 1;
 }
 
 static int validText(const char *text)
 {
-    return text[0] != '\0' && strchr(text, '|') == NULL;
+    int hasContent = 0;
+
+    if (text == NULL || strchr(text, '|') != NULL)
+        return 0;
+
+    while (*text)
+    {
+        if (!isspace((unsigned char)*text))
+            hasContent = 1;
+
+        text++;
+    }
+
+    return hasContent;
+}
+
+static int validCourseCode(const char *code)
+{
+    const unsigned char *p = (const unsigned char *)code;
+
+    if (!validText(code))
+        return 0;
+
+    while (*p)
+    {
+        if (isspace(*p))
+            return 0;
+
+        p++;
+    }
+
+    return 1;
 }
 
 static int growCourseArray(void)
@@ -50,7 +108,16 @@ static int growCourseArray(void)
     int newCapacity;
     Course *temp;
 
+    if (courseCapacity > INT_MAX / 2)
+    {
+        printf("Course storage limit reached.\n");
+        return 0;
+    }
+
     newCapacity = courseCapacity == 0 ? 10 : courseCapacity * 2;
+
+    if ((size_t)newCapacity > (size_t)-1 / sizeof(Course))
+        return 0;
 
     temp = realloc(courses, (size_t)newCapacity * sizeof(Course));
 
@@ -79,6 +146,23 @@ static int findCourse(const char *code)
     return -1;
 }
 
+static int countActiveEnrollments(const char *courseCode)
+{
+    int i;
+    int count = 0;
+
+    for (i = 0; i < enrollmentCount; i++)
+    {
+        if (strcmp(enrollments[i].courseCode, courseCode) == 0 &&
+            enrollments[i].status == 1)
+        {
+            count++;
+        }
+    }
+
+    return count;
+}
+
 static int hasEnrollmentHistory(const char *courseCode)
 {
     int i;
@@ -104,18 +188,9 @@ void addCourse(void)
 {
     Course newCourse;
 
-    printf("Enter Course Code: ");
-
-    if (scanf("%19s", newCourse.code) != 1)
-    {
-        clearInputLine();
-        printf("Invalid course code.\n");
-        return;
-    }
-
-    clearInputLine();
-
-    if (!validText(newCourse.code))
+    if (!readLine("Enter Course Code: ",
+                  newCourse.code, sizeof(newCourse.code)) ||
+        !validCourseCode(newCourse.code))
     {
         printf("Invalid course code.\n");
         return;
@@ -127,18 +202,9 @@ void addCourse(void)
         return;
     }
 
-    printf("Enter Course Name: ");
-
-    if (scanf(" %99[^\n]", newCourse.name) != 1)
-    {
-        clearInputLine();
-        printf("Invalid course name.\n");
-        return;
-    }
-
-    clearInputLine();
-
-    if (!validText(newCourse.name))
+    if (!readLine("Enter Course Name: ",
+                  newCourse.name, sizeof(newCourse.name)) ||
+        !validText(newCourse.name))
     {
         printf("Invalid course name.\n");
         return;
@@ -188,16 +254,12 @@ void searchCourse(void)
     char code[20];
     int index;
 
-    printf("Enter Course Code: ");
-
-    if (scanf("%19s", code) != 1)
+    if (!readLine("Enter Course Code: ", code, sizeof(code)) ||
+        !validCourseCode(code))
     {
-        clearInputLine();
         printf("Invalid course code.\n");
         return;
     }
-
-    clearInputLine();
 
     index = findCourse(code);
 
@@ -217,17 +279,15 @@ void updateCourse(void)
     int index;
     int newCredits;
     int newCapacity;
+    int activeCount;
 
-    printf("Enter Course Code to update: ");
-
-    if (scanf("%19s", code) != 1)
+    if (!readLine("Enter Course Code to update: ",
+                  code, sizeof(code)) ||
+        !validCourseCode(code))
     {
-        clearInputLine();
         printf("Invalid course code.\n");
         return;
     }
-
-    clearInputLine();
 
     index = findCourse(code);
 
@@ -237,18 +297,9 @@ void updateCourse(void)
         return;
     }
 
-    printf("Enter new Course Name: ");
-
-    if (scanf(" %99[^\n]", newName) != 1)
-    {
-        clearInputLine();
-        printf("Invalid course name.\n");
-        return;
-    }
-
-    clearInputLine();
-
-    if (!validText(newName))
+    if (!readLine("Enter new Course Name: ",
+                  newName, sizeof(newName)) ||
+        !validText(newName))
     {
         printf("Invalid course name.\n");
         return;
@@ -263,6 +314,15 @@ void updateCourse(void)
     if (!readPositiveInt("Enter new Capacity: ", &newCapacity))
     {
         printf("Invalid capacity.\n");
+        return;
+    }
+
+    activeCount = countActiveEnrollments(code);
+
+    if (newCapacity < activeCount)
+    {
+        printf("Capacity cannot be lower than active enrollments (%d).\n",
+               activeCount);
         return;
     }
 
@@ -281,16 +341,13 @@ void deleteCourse(void)
     int index;
     int i;
 
-    printf("Enter Course Code to delete: ");
-
-    if (scanf("%19s", code) != 1)
+    if (!readLine("Enter Course Code to delete: ",
+                  code, sizeof(code)) ||
+        !validCourseCode(code))
     {
-        clearInputLine();
         printf("Invalid course code.\n");
         return;
     }
-
-    clearInputLine();
 
     index = findCourse(code);
 
