@@ -8,6 +8,15 @@
 #include "grades.h"
 #include "transcript.h"
 
+static void clearInputLine(void)
+{
+    int ch;
+
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
+}
+
 static int findCourseIndex(const char *code)
 {
     int i;
@@ -39,6 +48,23 @@ static float getScore(Enrollment enrollment)
     return calculateWeightedScore(enrollment, weights);
 }
 
+static void writeCsvField(FILE *file, const char *value)
+{
+    const char *p;
+
+    fputc('"', file);
+
+    for (p = value; *p != '\0'; p++)
+    {
+        if (*p == '"')
+            fputc('"', file);
+
+        fputc(*p, file);
+    }
+
+    fputc('"', file);
+}
+
 void reportStudentCounts(void)
 {
     int i;
@@ -46,16 +72,18 @@ void reportStudentCounts(void)
     int count;
     int active;
     int inactive;
+    int alreadyPrinted;
 
     printf("\nSTUDENT COUNTS BY DEPARTMENT AND YEAR\n");
 
     for (i = 0; i < studentCount; i++)
     {
-        int alreadyPrinted = 0;
+        alreadyPrinted = 0;
 
         for (j = 0; j < i; j++)
         {
-            if (strcmp(students[i].department, students[j].department) == 0 &&
+            if (strcmp(students[i].department,
+                       students[j].department) == 0 &&
                 students[i].year == students[j].year)
             {
                 alreadyPrinted = 1;
@@ -72,7 +100,8 @@ void reportStudentCounts(void)
 
         for (j = 0; j < studentCount; j++)
         {
-            if (strcmp(students[i].department, students[j].department) == 0 &&
+            if (strcmp(students[i].department,
+                       students[j].department) == 0 &&
                 students[i].year == students[j].year)
             {
                 count++;
@@ -90,6 +119,9 @@ void reportStudentCounts(void)
         printf("Active: %d\n", active);
         printf("Inactive: %d\n", inactive);
     }
+
+    if (studentCount == 0)
+        printf("No student records available.\n");
 }
 
 void reportCourseCapacity(void)
@@ -99,56 +131,69 @@ void reportCourseCapacity(void)
     int k;
     int enrolled;
     int alreadyPrinted;
+    int foundSemester;
 
     printf("\nCOURSE ENROLLMENT AND REMAINING CAPACITY\n");
 
-    for (i = 0; i < enrollmentCount; i++)
+    for (i = 0; i < courseCount; i++)
     {
-        alreadyPrinted = 0;
+        foundSemester = 0;
 
-        for (j = 0; j < i; j++)
-        {
-            if (strcmp(enrollments[i].courseCode,
-                       enrollments[j].courseCode) == 0 &&
-                strcmp(enrollments[i].semester,
-                       enrollments[j].semester) == 0)
-            {
-                alreadyPrinted = 1;
-                break;
-            }
-        }
-
-        if (alreadyPrinted)
-            continue;
-
-        k = findCourseIndex(enrollments[i].courseCode);
-
-        if (k == -1)
-            continue;
-
-        enrolled = 0;
+        printf("\nCourse: %s - %s\n",
+               courses[i].code, courses[i].name);
 
         for (j = 0; j < enrollmentCount; j++)
         {
-            if (strcmp(enrollments[i].courseCode,
-                       enrollments[j].courseCode) == 0 &&
-                strcmp(enrollments[i].semester,
-                       enrollments[j].semester) == 0 &&
-                enrollments[j].status == 1)
-                enrolled++;
+            if (strcmp(courses[i].code,
+                       enrollments[j].courseCode) != 0)
+                continue;
+
+            alreadyPrinted = 0;
+
+            for (k = 0; k < j; k++)
+            {
+                if (strcmp(enrollments[j].courseCode,
+                           enrollments[k].courseCode) == 0 &&
+                    strcmp(enrollments[j].semester,
+                           enrollments[k].semester) == 0)
+                {
+                    alreadyPrinted = 1;
+                    break;
+                }
+            }
+
+            if (alreadyPrinted)
+                continue;
+
+            enrolled = 0;
+
+            for (k = 0; k < enrollmentCount; k++)
+            {
+                if (strcmp(courses[i].code,
+                           enrollments[k].courseCode) == 0 &&
+                    strcmp(enrollments[j].semester,
+                           enrollments[k].semester) == 0 &&
+                    enrollments[k].status == 1)
+                {
+                    enrolled++;
+                }
+            }
+
+            printf("Semester: %s\n", enrollments[j].semester);
+            printf("Enrolled: %d\n", enrolled);
+            printf("Capacity: %d\n", courses[i].capacity);
+            printf("Remaining capacity: %d\n",
+                   courses[i].capacity - enrolled);
+
+            foundSemester = 1;
         }
 
-        printf("\nCourse: %s - %s\n",
-               courses[k].code, courses[k].name);
-        printf("Semester: %s\n", enrollments[i].semester);
-        printf("Enrolled: %d\n", enrolled);
-        printf("Capacity: %d\n", courses[k].capacity);
-        printf("Remaining capacity: %d\n",
-               courses[k].capacity - enrolled);
+        if (!foundSemester)
+            printf("No enrollment records available.\n");
     }
 
-    if (enrollmentCount == 0)
-        printf("No enrollment records available.\n");
+    if (courseCount == 0)
+        printf("No course records available.\n");
 }
 
 void reportCourseStatistics(void)
@@ -172,12 +217,17 @@ void reportCourseStatistics(void)
 
         for (j = 0; j < enrollmentCount; j++)
         {
-            if (strcmp(courses[i].code, enrollments[j].courseCode) != 0 ||
+            if (strcmp(courses[i].code,
+                       enrollments[j].courseCode) != 0 ||
                 enrollments[j].status != 1 ||
                 !isComplete(enrollments[j]))
                 continue;
 
             score = getScore(enrollments[j]);
+
+            if (score < 0.0f || score > 100.0f)
+                continue;
+
             total += score;
 
             if (score < minimum)
@@ -203,6 +253,9 @@ void reportCourseStatistics(void)
         printf("Minimum: %.2f\n", minimum);
         printf("Maximum: %.2f\n", maximum);
     }
+
+    if (courseCount == 0)
+        printf("No course records available.\n");
 }
 
 void reportPassFail(void)
@@ -244,8 +297,16 @@ void reportStudentsBelowGPA(void)
 
     printf("Enter minimum GPA threshold: ");
 
-    if (scanf("%f", &threshold) != 1 ||
-        threshold < 0.0f || threshold > 4.0f)
+    if (scanf("%f", &threshold) != 1)
+    {
+        clearInputLine();
+        printf("Invalid GPA threshold.\n");
+        return;
+    }
+
+    clearInputLine();
+
+    if (threshold < 0.0f || threshold > 4.0f)
     {
         printf("Invalid GPA threshold.\n");
         return;
@@ -280,7 +341,8 @@ void reportIncompleteGrades(void)
 
     for (i = 0; i < enrollmentCount; i++)
     {
-        if (enrollments[i].status == 1 && !isComplete(enrollments[i]))
+        if (enrollments[i].status == 1 &&
+            !isComplete(enrollments[i]))
         {
             printf("Student: %s | Course: %s | Semester: %s\n",
                    enrollments[i].studentId,
@@ -303,7 +365,15 @@ void reportTopStudentsByDepartment(void)
     float gpa;
 
     printf("Enter Department: ");
-    scanf(" %99[^\n]", department);
+
+    if (scanf(" %99[^\n]", department) != 1)
+    {
+        clearInputLine();
+        printf("Invalid department.\n");
+        return;
+    }
+
+    clearInputLine();
 
     for (i = 0; i < studentCount; i++)
     {
@@ -353,25 +423,26 @@ void exportReportsToCSV(void)
     {
         gpa = calculateCumulativeGPA(students[i].id);
 
-        if (gpa < 0.0f)
-        {
-            fprintf(file, "\"%s\",\"%s\",\"%s\",%d,%s,N/A\n",
-                    students[i].id,
-                    students[i].name,
-                    students[i].department,
-                    students[i].year,
-                    students[i].active ? "Active" : "Inactive");
-        }
+        writeCsvField(file, students[i].id);
+        fputc(',', file);
+
+        writeCsvField(file, students[i].name);
+        fputc(',', file);
+
+        writeCsvField(file, students[i].department);
+        fprintf(file, ",%d,", students[i].year);
+
+        if (students[i].active)
+            writeCsvField(file, "Active");
         else
-        {
-            fprintf(file, "\"%s\",\"%s\",\"%s\",%d,%s,%.2f\n",
-                    students[i].id,
-                    students[i].name,
-                    students[i].department,
-                    students[i].year,
-                    students[i].active ? "Active" : "Inactive",
-                    gpa);
-        }
+            writeCsvField(file, "Inactive");
+
+        fputc(',', file);
+
+        if (gpa < 0.0f)
+            fprintf(file, "N/A\n");
+        else
+            fprintf(file, "%.2f\n", gpa);
     }
 
     if (fclose(file) != 0)
