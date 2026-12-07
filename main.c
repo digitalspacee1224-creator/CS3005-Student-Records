@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "student.h"
@@ -8,6 +9,18 @@
 #include "reports.h"
 #include "search_sort.h"
 #include "persistence.h"
+
+int readInteger(int *value)
+{
+    int result = scanf("%d", value);
+    int ch;
+
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
+
+    return result == 1;
+}
 
 void displayMenu(void)
 {
@@ -55,8 +68,11 @@ void academicReportsMenu(void)
     printf("0. Back\n");
     printf("Select an option: ");
 
-    if (scanf("%d", &choice) != 1)
+    if (!readInteger(&choice))
+    {
+        printf("Invalid input.\n");
         return;
+    }
 
     switch (choice)
     {
@@ -93,53 +109,75 @@ void searchSortMenu(void)
     printf("0. Back\n");
     printf("Select an option: ");
 
-    if (scanf("%d", &choice) != 1)
+    if (!readInteger(&choice))
+    {
+        printf("Invalid input.\n");
         return;
+    }
 
     switch (choice)
     {
         case 1:
         {
             printf("Enter Student ID: ");
-            scanf("%19s", id);
+
+            if (scanf("%19s", id) != 1)
+                break;
+
             int index = linearSearchStudentById(id);
+
             if (index >= 0)
                 printf("Found: %s\n", students[index].name);
             else
                 printf("Student not found.\n");
+
             break;
         }
 
         case 2:
         {
             printf("Enter Student ID: ");
-            scanf("%19s", id);
+
+            if (scanf("%19s", id) != 1)
+                break;
+
             int *index = buildStudentIdIndex();
+
+            if (index == NULL && studentCount > 0)
+            {
+                printf("Could not build search index.\n");
+                break;
+            }
+
             int result = binarySearchStudentById(id, index);
+
             if (result >= 0)
                 printf("Found: %s\n", students[result].name);
             else
                 printf("Student not found.\n");
+
             free(index);
             break;
         }
 
         case 3:
             printf("Enter name or part of name: ");
-            scanf(" %99[^\n]", name);
-            searchStudentsByName(name);
+            if (scanf(" %99[^\n]", name) == 1)
+                searchStudentsByName(name);
             break;
 
         case 4:
             printf("Enter department: ");
-            scanf(" %99[^\n]", department);
-            filterStudentsByDepartment(department);
+            if (scanf(" %99[^\n]", department) == 1)
+                filterStudentsByDepartment(department);
             break;
 
         case 5:
             printf("Enter year: ");
-            if (scanf("%d", &year) == 1)
+            if (readInteger(&year))
                 filterStudentsByYear(year);
+            else
+                printf("Invalid year.\n");
             break;
 
         case 6:
@@ -163,22 +201,30 @@ void searchSortMenu(void)
         default:
             printf("Invalid option.\n");
     }
+
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
 }
 
 int main(void)
 {
     int choice;
 
-    loadDatabase("database.txt");
+    if (loadDatabase("database.txt"))
+        printf("Database loaded successfully.\n");
+    else
+        printf("No database loaded. Starting with available records.\n");
 
     do
     {
         displayMenu();
 
-        if (scanf("%d", &choice) != 1)
+        if (!readInteger(&choice))
         {
-            printf("Invalid input.\n");
-            break;
+            printf("Invalid input. Please enter a number.\n");
+            continue;
         }
 
         switch (choice)
@@ -204,14 +250,46 @@ int main(void)
             case 19: displayStudentGPA(); break;
             case 20: academicReportsMenu(); break;
             case 21: searchSortMenu(); break;
-            case 22: saveDatabase("database.txt"); break;
-            case 23: loadDatabase("database.txt"); break;
+
+            case 22:
+                if (saveDatabase("database.txt"))
+                    printf("Database saved successfully.\n");
+                else
+                    printf("Error: Could not save database.\n");
+                break;
+
+            case 23:
+                if (databaseHasUnsavedChanges())
+                {
+                    int confirm;
+
+                    printf("You have unsaved changes. Continue loading? (1 = Yes, 0 = No): ");
+
+                    if (!readInteger(&confirm) || confirm != 1)
+                    {
+                        printf("Loading cancelled.\n");
+                        break;
+                    }
+                }
+
+                if (loadDatabase("database.txt"))
+                    printf("Database loaded successfully.\n");
+                else
+                    printf("Error: Could not load database.\n");
+                break;
+
             case 0:
                 if (databaseHasUnsavedChanges())
-                    saveDatabase("database.txt");
+                {
+                    if (saveDatabase("database.txt"))
+                        printf("Changes saved successfully.\n");
+                    else
+                        printf("Warning: Changes could not be saved.\n");
+                }
                 break;
+
             default:
-                printf("Invalid option.\n");
+                printf("Invalid option. Please try again.\n");
         }
 
     } while (choice != 0);
