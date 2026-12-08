@@ -1,10 +1,56 @@
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+
 #include "transcript.h"
 #include "student.h"
 #include "course.h"
 #include "enrollment.h"
 #include "grades.h"
+
+static int readToken(const char *prompt, char *buffer, int size)
+{
+int ch;
+size_t length;
+int i;
+
+printf("%s", prompt);
+
+if (fgets(buffer, size, stdin) == NULL)
+    return 0;
+
+length = strlen(buffer);
+
+if (length > 0 && buffer[length - 1] == '\n')
+{
+    buffer[length - 1] = '\0';
+}
+else
+{
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
+
+    printf("Input is too long.\n");
+    return 0;
+}
+
+if (buffer[0] == '\0')
+{
+    printf("Input cannot be empty.\n");
+    return 0;
+}
+
+for (i = 0; buffer[i] != '\0'; i++)
+{
+    if (isspace((unsigned char)buffer[i]) || buffer[i] == '|')
+    {
+        printf("Invalid input.\n");
+        return 0;
+    }
+}
+
+return 1;}
 
 static int findCourseIndex(const char *courseCode)
 {
@@ -40,8 +86,7 @@ letter = calculateLetterGrade(score);
 
 return calculateGradePoint(letter);}
 
-float calculateSemesterGPA(const char *studentId,
-const char *semester)
+float calculateSemesterGPA(const char *studentId, const char *semester)
 {
 int i;
 int courseIndex;
@@ -114,13 +159,8 @@ int studentFound = 0;
 int courseIndex;
 int completeRecords = 0;
 
-printf("Enter Student ID: ");
-
-if (scanf("%19s", studentId) != 1)
-{
-    printf("Invalid Student ID.\n");
+if (!readToken("Enter Student ID: ", studentId, sizeof(studentId)))
     return;
-}
 
 for (i = 0; i < studentCount; i++)
 {
@@ -160,7 +200,7 @@ for (i = 0; i < enrollmentCount; i++)
     if (courseIndex >= 0)
     {
         printf("Course Name: %s\n", courses[courseIndex].name);
-        printf("Credits: %d\n", courses[courseIndex].credits);
+printf("Credits: %d\n", courses[courseIndex].credits);
     }
 
     printf("Semester: %s\n", enrollments[i].semester);
@@ -179,22 +219,16 @@ for (i = 0; i < enrollmentCount; i++)
         continue;
     }
 
-    weights.assignmentWeight =
-        enrollments[i].assignmentWeight;
-
-    weights.midtermWeight =
-        enrollments[i].midtermWeight;
-
-    weights.finalWeight =
-        enrollments[i].finalWeight;
+    weights.assignmentWeight = enrollments[i].assignmentWeight;
+    weights.midtermWeight = enrollments[i].midtermWeight;
+    weights.finalWeight = enrollments[i].finalWeight;
 
     score = calculateWeightedScore(enrollments[i], weights);
-letter = calculateLetterGrade(score);
+    letter = calculateLetterGrade(score);
 
     printf("Weighted Score: %.2f\n", score);
     printf("Letter Grade: %c\n", letter);
-    printf("Grade Point: %.2f\n",
-           calculateGradePoint(letter));
+    printf("Grade Point: %.2f\n", calculateGradePoint(letter));
 
     completeRecords++;
 }
@@ -218,13 +252,8 @@ int i;
 float semesterGPA;
 float cumulativeGPA;
 
-printf("Enter Student ID: ");
-
-if (scanf("%19s", studentId) != 1)
-{
-    printf("Invalid Student ID.\n");
+if (!readToken("Enter Student ID: ", studentId, sizeof(studentId)))
     return;
-}
 
 for (i = 0; i < studentCount; i++)
 {
@@ -241,13 +270,8 @@ if (!studentFound)
     return;
 }
 
-printf("Enter Semester: ");
-
-if (scanf("%29s", semester) != 1)
-{
-    printf("Invalid semester.\n");
+if (!readToken("Enter Semester: ", semester, sizeof(semester)))
     return;
-}
 
 semesterGPA = calculateSemesterGPA(studentId, semester);
 cumulativeGPA = calculateCumulativeGPA(studentId);
