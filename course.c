@@ -25,9 +25,7 @@ static int readLine(const char *prompt, char *buffer, size_t size)
     length = strlen(buffer);
 
     if (length > 0 && buffer[length - 1] == '\n')
-    {
         buffer[length - 1] = '\0';
-    }
     else if (!feof(stdin))
     {
         ch = getchar();
@@ -148,19 +146,33 @@ static int findCourse(const char *code)
 
 static int countActiveEnrollments(const char *courseCode)
 {
-    int i;
-    int count = 0;
+    int i, j;
+    int count;
+    int maxCount = 0;
 
     for (i = 0; i < enrollmentCount; i++)
     {
-        if (strcmp(enrollments[i].courseCode, courseCode) == 0 &&
-            enrollments[i].status == 1)
+        if (strcmp(enrollments[i].courseCode, courseCode) != 0 ||
+            enrollments[i].status != 1)
+            continue;
+
+        count = 0;
+
+        for (j = 0; j < enrollmentCount; j++)
         {
-            count++;
+            if (strcmp(enrollments[j].courseCode, courseCode) == 0 &&
+                strcmp(enrollments[j].semester, enrollments[i].semester) == 0 &&
+                enrollments[j].status == 1)
+            {
+                count++;
+            }
         }
+
+        if (count > maxCount)
+            maxCount = count;
     }
 
-    return count;
+    return maxCount;
 }
 
 static int hasEnrollmentHistory(const char *courseCode)
@@ -223,11 +235,8 @@ void addCourse(void)
         return;
     }
 
-    if (courseCount == courseCapacity)
-    {
-        if (!growCourseArray())
-            return;
-    }
+    if (courseCount == courseCapacity && !growCourseArray())
+        return;
 
     courses[courseCount++] = newCourse;
     markDatabaseAsChanged();
@@ -321,7 +330,7 @@ void updateCourse(void)
 
     if (newCapacity < activeCount)
     {
-        printf("Capacity cannot be lower than active enrollments (%d).\n",
+        printf("Capacity cannot be lower than the maximum active enrollments in one semester (%d).\n",
                activeCount);
         return;
     }
