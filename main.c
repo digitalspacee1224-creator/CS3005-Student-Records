@@ -1,6 +1,6 @@
-
 #include <stdio.h>
 #include <stdlib.h>
+
 #include "student.h"
 #include "course.h"
 #include "enrollment.h"
@@ -54,7 +54,7 @@ void displayMenu(void)
 
 void academicReportsMenu(void)
 {
-    int choice;
+    int choice = -1;
 
     printf("\n========== ACADEMIC REPORTS ==========\n");
     printf("1. Student Counts\n");
@@ -91,7 +91,7 @@ void academicReportsMenu(void)
 
 void searchSortMenu(void)
 {
-    int choice;
+    int choice = -1;
     char id[20];
     char name[100];
     char department[100];
@@ -119,12 +119,14 @@ void searchSortMenu(void)
     {
         case 1:
         {
+            int index;
+
             printf("Enter Student ID: ");
 
             if (scanf("%19s", id) != 1)
                 break;
 
-            int index = linearSearchStudentById(id);
+            index = linearSearchStudentById(id);
 
             if (index >= 0)
                 printf("Found: %s\n", students[index].name);
@@ -136,12 +138,15 @@ void searchSortMenu(void)
 
         case 2:
         {
+            int *index;
+            int result;
+
             printf("Enter Student ID: ");
 
             if (scanf("%19s", id) != 1)
                 break;
 
-            int *index = buildStudentIdIndex();
+            index = buildStudentIdIndex();
 
             if (index == NULL && studentCount > 0)
             {
@@ -149,7 +154,7 @@ void searchSortMenu(void)
                 break;
             }
 
-            int result = binarySearchStudentById(id, index);
+            result = binarySearchStudentById(id, index);
 
             if (result >= 0)
                 printf("Found: %s\n", students[result].name);
@@ -162,22 +167,28 @@ void searchSortMenu(void)
 
         case 3:
             printf("Enter name or part of name: ");
+
             if (scanf(" %99[^\n]", name) == 1)
                 searchStudentsByName(name);
+
             break;
 
         case 4:
             printf("Enter department: ");
+
             if (scanf(" %99[^\n]", department) == 1)
                 filterStudentsByDepartment(department);
+
             break;
 
         case 5:
             printf("Enter year: ");
+
             if (readInteger(&year))
                 filterStudentsByYear(year);
             else
                 printf("Invalid year.\n");
+
             break;
 
         case 6:
@@ -201,16 +212,11 @@ void searchSortMenu(void)
         default:
             printf("Invalid option.\n");
     }
-
-    int ch;
-    while ((ch = getchar()) != '\n' && ch != EOF)
-    {
-    }
 }
 
 int main(void)
 {
-    int choice;
+    int choice = -1;
 
     if (loadDatabase("database.txt"))
         printf("Database loaded successfully.\n");
@@ -220,6 +226,8 @@ int main(void)
     do
     {
         displayMenu();
+
+        choice = -1;
 
         if (!readInteger(&choice))
         {
@@ -276,6 +284,7 @@ int main(void)
                     printf("Database loaded successfully.\n");
                 else
                     printf("Error: Could not load database.\n");
+
                 break;
 
             case 0:
