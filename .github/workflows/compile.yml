@@ -2,14 +2,15 @@ name: C Project Build
 
 "on":
   push:
+    branches:
+      - main
 
 jobs:
-build:
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
-
-  - name: Compile project
-    run: gcc -std=c11 -Wall -Wextra -pedantic *.c -o student_records
+      - name: Compile project
+        run: gcc -std=c11 -Wall -Wextra -pedantic *.c -o student_records
