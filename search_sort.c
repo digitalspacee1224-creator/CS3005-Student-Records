@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
 #include "search_sort.h"
 #include "student.h"
 #include "transcript.h"
@@ -23,9 +25,7 @@ return -1;}
 int *buildStudentIdIndex(void)
 {
 int *index;
-int i;
-int j;
-int key;
+int i, j, key;
 
 if (studentCount <= 0)
     return NULL;
@@ -188,8 +188,7 @@ if (!found)
 
 void insertionSortStudentsById(void)
 {
-int i;
-int j;
+int i, j;
 Student key;
 
 for (i = 1; i < studentCount; i++)
@@ -266,8 +265,7 @@ free(temp);}
 
 void sortStudentsByGPA(void)
 {
-int i;
-int j;
+int i, j;
 Student key;
 float keyGPA;
 float currentGPA;
@@ -296,4 +294,355 @@ for (i = 1; i < studentCount; i++)
 
     students[j + 1] = key;
 }}
-    
+
+static int experimentCompareIds(
+const Student *a,
+const Student *b,
+long long *comparisons)
+{
+(*comparisons)++;
+return strcmp(a->id, b->id);
+}
+
+static void experimentInsertionSort(
+Student array[],
+int n,
+long long *comparisons)
+{
+int i, j;
+Student key;
+
+for (i = 1; i < n; i++)
+{
+    key = array[i];
+    j = i - 1;
+
+    while (j >= 0)
+    {
+        if (experimentCompareIds(
+                &array[j], &key, comparisons) <= 0)
+            break;
+
+        array[j + 1] = array[j];
+        j--;
+    }
+
+    array[j + 1] = key;
+}}
+
+static void experimentMerge(
+Student array[],
+Student temp[],
+int left,
+int middle,
+int right,
+long long *comparisons)
+{
+int i = left;
+int j = middle + 1;
+int k = left;
+
+while (i <= middle && j <= right)
+{
+    if (experimentCompareIds(
+            &array[i], &array[j], comparisons) <= 0)
+        temp[k++] = array[i++];
+    else
+        temp[k++] = array[j++];
+}
+
+while (i <= middle)
+    temp[k++] = array[i++];
+
+while (j <= right)
+    temp[k++] = array[j++];
+
+for (i = left; i <= right; i++)
+    array[i] = temp[i];}
+
+static void experimentMergeSort(
+Student array[],
+Student temp[],
+int left,
+int right,
+long long *comparisons)
+{
+int middle;
+
+if (left >= right)
+    return;
+
+middle = left + (right - left) / 2;
+
+experimentMergeSort(
+    array, temp, left, middle, comparisons);
+
+experimentMergeSort(
+    array, temp, middle + 1, right, comparisons);
+
+experimentMerge(
+    array, temp, left, middle, right, comparisons);}
+
+static int experimentLinearSearch(
+Student array[],
+int n,
+const char *id,
+long long *comparisons)
+{
+int i;
+
+for (i = 0; i < n; i++)
+{
+    (*comparisons)++;
+
+    if (strcmp(array[i].id, id) == 0)
+        return i;
+}
+
+return -1;}
+
+static int experimentBinarySearch(
+Student array[],
+int n,
+const char *id,
+long long *comparisons)
+{
+int left = 0;
+int right = n - 1;
+int middle;
+int result;
+
+while (left <= right)
+{
+    middle = left + (right - left) / 2;
+
+    (*comparisons)++;
+    result = strcmp(array[middle].id, id);
+
+    if (result == 0)
+        return middle;
+
+    if (result < 0)
+        left = middle + 1;
+    else
+        right = middle - 1;
+}
+
+return -1;}
+
+static Student *createExperimentData(int n)
+{
+Student *data;
+int i;
+
+data = malloc((size_t)n * sizeof(Student));
+
+if (data == NULL)
+    return NULL;
+
+for (i = 0; i < n; i++)
+{
+    snprintf(data[i].id, sizeof(data[i].id),
+             "STU%06d", n - i);
+
+    snprintf(data[i].name, sizeof(data[i].name),
+             "Test Student %d", i + 1);
+
+    strcpy(data[i].department, "Computer Engineering");
+
+    data[i].year = (i % 4) + 1;
+
+    snprintf(data[i].email, sizeof(data[i].email),
+             "student%d@example.com", i + 1);
+
+    data[i].active = 1;
+}
+
+return data;}
+
+static void runExperimentForSize(int n)
+{
+Student *data;
+Student *linearCopy;
+Student *binaryCopy;
+Student *insertionCopy;
+Student *mergeCopy;
+Student *temp;
+
+long long linearComparisons = 0;
+long long binaryComparisons = 0;
+long long insertionComparisons = 0;
+long long mergeComparisons = 0;
+long long preparationComparisons = 0;
+
+clock_t start, end;
+
+double linearTime;
+double binaryTime;
+double insertionTime;
+double mergeTime;
+double preparationTime;
+
+int i, repeat;
+int queries = 100;
+int repetitions = 10;
+char query[20];
+
+data = createExperimentData(n);
+
+if (data == NULL)
+{
+    printf("Memory allocation failed for %d students.\n", n);
+    return;
+}
+
+linearCopy = malloc((size_t)n * sizeof(Student));
+binaryCopy = malloc((size_t)n * sizeof(Student));
+insertionCopy = malloc((size_t)n * sizeof(Student));
+mergeCopy = malloc((size_t)n * sizeof(Student));
+temp = malloc((size_t)n * sizeof(Student));
+
+if (linearCopy == NULL || binaryCopy == NULL ||
+    insertionCopy == NULL  mergeCopy == NULL 
+    temp == NULL)
+{
+    printf("Memory allocation failed for experiment.\n");
+
+    free(data);
+    free(linearCopy);
+    free(binaryCopy);
+    free(insertionCopy);
+    free(mergeCopy);
+    free(temp);
+    return;
+}
+
+memcpy(linearCopy, data, (size_t)n * sizeof(Student));
+memcpy(binaryCopy, data, (size_t)n * sizeof(Student));
+memcpy(insertionCopy, data, (size_t)n * sizeof(Student));
+memcpy(mergeCopy, data, (size_t)n * sizeof(Student));
+
+printf("\n------------------------------------------\n");
+printf("Dataset size: %d students\n", n);
+printf("Search queries: %d queries x %d repetitions\n",
+       queries, repetitions);
+printf("Half of the queries are successful.\n");
+
+start = clock();
+
+for (repeat = 0; repeat < repetitions; repeat++)
+{
+    for (i = 0; i < queries; i++)
+    {
+        if (i % 2 == 0)
+            snprintf(query, sizeof(query),
+                     "STU%06d", n - (i % n));
+        else
+            strcpy(query, "STU999999");
+
+        experimentLinearSearch(
+            linearCopy, n, query, &linearComparisons);
+    }
+}
+
+end = clock();
+
+linearTime =
+    (double)(end - start) / CLOCKS_PER_SEC;
+
+start = clock();
+
+experimentMergeSort(
+    binaryCopy, temp, 0, n - 1,
+    &preparationComparisons);
+
+end = clock();
+
+preparationTime =
+    (double)(end - start) / CLOCKS_PER_SEC;
+
+start = clock();
+
+for (repeat = 0; repeat < repetitions; repeat++)
+{
+    for (i = 0; i < queries; i++)
+    {
+        if (i % 2 == 0)
+            snprintf(query, sizeof(query),
+                     "STU%06d", n - (i % n));
+        else
+            strcpy(query, "STU999999");
+
+        experimentBinarySearch(
+            binaryCopy, n, query, &binaryComparisons);
+    }
+}
+
+end = clock();
+
+binaryTime =
+    (double)(end - start) / CLOCKS_PER_SEC;
+
+start = clock();
+
+experimentInsertionSort(
+    insertionCopy, n, &insertionComparisons);
+
+end = clock();
+
+insertionTime =
+    (double)(end - start) / CLOCKS_PER_SEC;
+
+start = clock();
+
+experimentMergeSort(
+    mergeCopy, temp, 0, n - 1, &mergeComparisons);
+
+end = clock();
+
+mergeTime =
+    (double)(end - start) / CLOCKS_PER_SEC;
+
+printf("\nSEARCH RESULTS\n");
+
+printf("Linear Search: %lld comparisons, %.6f seconds\n",
+       linearComparisons, linearTime);
+
+printf("Binary Search: %lld comparisons, %.6f seconds\n",
+       binaryComparisons, binaryTime);
+
+printf("\nBINARY SEARCH PREPARATION\n");
+
+printf("Sorting comparisons: %lld\n",
+       preparationComparisons);
+
+printf("Sorting time: %.6f seconds\n",
+       preparationTime);
+
+printf("\nSORTING RESULTS (BY ID)\n");
+
+printf("Insertion Sort: %lld comparisons, %.6f seconds\n",
+       insertionComparisons, insertionTime);
+
+printf("Merge Sort: %lld comparisons, %.6f seconds\n",
+       mergeComparisons, mergeTime);
+
+free(data);
+free(linearCopy);
+free(binaryCopy);
+free(insertionCopy);
+free(mergeCopy);
+free(temp);}
+
+void runSearchSortExperiment(void)
+{
+printf("\n========== SEARCH AND SORT EXPERIMENT ==========\n");
+
+printf("Synthetic data will be used.\n");
+printf("The real student database will not be changed.\n");
+
+runExperimentForSize(100);
+runExperimentForSize(1000);
+runExperimentForSize(10000);
+
+printf("\nExperiment completed.\n");}
