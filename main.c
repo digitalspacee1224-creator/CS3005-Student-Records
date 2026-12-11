@@ -48,7 +48,6 @@ void displayMenu(void)
     printf("21. Search and Sort\n");
     printf("22. Save Database\n");
     printf("23. Load Database\n");
-    printf("24. Run Search and Sort Experiment\n");
     printf("0. Exit\n");
     printf("Select an option: ");
 }
@@ -107,6 +106,7 @@ void searchSortMenu(void)
     printf("6. Sort by ID\n");
     printf("7. Sort by Name\n");
     printf("8. Sort by GPA\n");
+    printf("9. Run Search and Sort Experiment\n");
     printf("0. Back\n");
     printf("Select an option: ");
 
@@ -207,6 +207,10 @@ void searchSortMenu(void)
             viewStudents();
             break;
 
+        case 9:
+            runSearchSortExperiment();
+            break;
+
         case 0:
             break;
 
@@ -286,10 +290,6 @@ int main(void)
                 else
                     printf("Error: Could not load database.\n");
 
-                break;
-
-            case 24:
-                runSearchSortExperiment();
                 break;
 
             case 0:
