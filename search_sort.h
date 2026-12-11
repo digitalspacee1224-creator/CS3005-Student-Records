@@ -16,4 +16,7 @@ void insertionSortStudentsById(void);
 void mergeSortStudentsByName(void);
 void sortStudentsByGPA(void);
 
+void runSearchSortExperiment(void);
+
 #endif
+
