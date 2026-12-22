@@ -48,6 +48,7 @@ void displayMenu(void)
     printf("21. Search and Sort\n");
     printf("22. Save Database\n");
     printf("23. Load Database\n");
+    printf("24. Update Enrollment Status\n");
     printf("0. Exit\n");
     printf("Select an option: ");
 }
@@ -290,6 +291,10 @@ int main(void)
                 else
                     printf("Error: Could not load database.\n");
 
+                break;
+
+            case 24:
+                updateEnrollmentStatus();
                 break;
 
             case 0:
