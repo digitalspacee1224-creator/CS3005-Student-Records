@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -40,7 +39,7 @@ void displayMenu(void)
     printf("12. Add Enrollment\n");
     printf("13. View Enrollments\n");
     printf("14. Search Enrollment\n");
-    printf("15. Withdraw Enrollment\n");
+    printf("15. Update Enrollment Status\n");
     printf("16. Enter Grades\n");
     printf("17. Display Grades\n");
     printf("18. Display Transcript\n");
@@ -49,7 +48,6 @@ void displayMenu(void)
     printf("21. Search and Sort\n");
     printf("22. Save Database\n");
     printf("23. Load Database\n");
-    printf("24. Update Enrollment Status\n");
     printf("0. Exit\n");
     printf("Select an option: ");
 }
@@ -258,7 +256,7 @@ int main(void)
             case 12: addEnrollment(); break;
             case 13: viewEnrollments(); break;
             case 14: searchEnrollment(); break;
-            case 15: withdrawEnrollment(); break;
+            case 15: updateEnrollmentStatus(); break;
             case 16: enterGrades(); break;
             case 17: displayGrades(); break;
             case 18: displayTranscript(); break;
@@ -292,10 +290,6 @@ int main(void)
                 else
                     printf("Error: Could not load database.\n");
 
-                break;
-
-            case 24:
-                updateEnrollmentStatus();
                 break;
 
             case 0:
